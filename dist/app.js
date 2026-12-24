@@ -1,5 +1,5 @@
 'use strict';
-const REPO_URL = '';                       // put your GitHub URL here to show a "View the code" link in the About box
+const REPO_URL = '';                       
 const QUICK_TEXTS = ['yes', 'cancel', 'change address', 'online', 'cod', 'any discount?', 'where is my parcel?'];
 
 const $ = (selector) => document.querySelector(selector);

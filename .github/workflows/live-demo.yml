@@ -3,7 +3,7 @@ name: Live demo
 on:
   push:
     branches: [main]
-    paths: ["app/**", "live_demo/**", "scripts/build_live_demo.py", ".github/workflows/live-demo.yml"]
+    paths: ["app/**", "live_demo/**", "build_live_demo.py", ".github/workflows/live-demo.yml"]
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m scripts.build_live_demo          # needs no packages: the demo only uses the standard library
+      - run: python -m build_live_demo          # needs no packages: the demo only uses the standard library
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

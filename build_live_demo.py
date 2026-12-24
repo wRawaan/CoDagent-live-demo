@@ -1,4 +1,4 @@
-"""Build the live demo: a folder of static files you can upload to any static host (GitHub Pages, Netlify, Cloudflare Pages...).
+"""
 
     python -m scripts.build_live_demo            # writes live_demo/dist/
 

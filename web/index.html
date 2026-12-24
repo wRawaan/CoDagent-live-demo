@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart COD Assistant: live demo</title>
+<meta name="description" content="Place a cash-on-delivery order as a customer, then switch to the shop's side: approve a discount, see why the algorithm chose it, and watch the order become prepaid. Runs entirely in your browser.">
+<style>
+  :root { --bg:#f4f5fa; --surface:#fff; --ink:#161b2e; --muted:#667091; --line:#e3e6f0; --accent:#4153e8; --accent-soft:#e8ebff; --on-accent:#fff; --good:#137a4b; --good-soft:#def5e8;
+          --warn:#9a5b00; --warn-soft:#fff0d6; --bad:#b3261e; --shadow:0 1px 2px rgba(20,27,60,.06),0 6px 18px rgba(20,27,60,.06);
+          --chat-bg:#efeae2; --bot:#fff; --me:#d9fdd3; --wa:#0b5c52; --wa-ink:#fff; --link:#0a7aa5; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f121b; --surface:#171b27; --ink:#e9ecf6; --muted:#9aa4c2; --line:#272d3f; --accent:#8794ff; --accent-soft:#232a52; --on-accent:#10131d;
+          --good:#6fd69a; --good-soft:#173626; --warn:#f2b765; --warn-soft:#3a2c12; --bad:#ff8f86; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+          --chat-bg:#0b141a; --bot:#202c33; --me:#005c4b; --wa:#1f2c34; --link:#53bdeb; } }
+  * { box-sizing:border-box; } html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; display:flex; flex-direction:column; }
+  button, input { font:inherit; color:inherit; }
+  header.top { background:color-mix(in srgb, var(--surface) 92%, transparent); border-bottom:1px solid var(--line); flex:none; }
+  .bar { max-width:1500px; margin:0 auto; padding:10px 18px; display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; }
+  .brand { display:flex; align-items:center; gap:11px; margin-right:auto; } .logo { width:36px; height:36px; border-radius:10px; background:var(--accent); color:var(--on-accent); display:grid; place-items:center; font-weight:700; }
+  .brand h1 { margin:0; font-size:16px; line-height:1.2; } .brand p { margin:0; color:var(--muted); font-size:12.5px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:3px 11px; font-size:12.5px; color:var(--muted); white-space:nowrap; }
+  .chip.accent { color:var(--accent); background:var(--accent-soft); border-color:transparent; } .chip.good { color:var(--good); background:var(--good-soft); border-color:transparent; }
+  .chip.warn { color:var(--warn); background:var(--warn-soft); border-color:transparent; } .chip.bad { color:var(--bad); border-color:color-mix(in srgb, var(--bad) 40%, var(--line)); }
+  .btn { border:1px solid var(--line); background:var(--surface); border-radius:9px; padding:5px 11px; cursor:pointer; font-size:13px; } .btn:hover { border-color:var(--accent); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600; } .btn.danger { color:var(--bad); }
+  .group { display:flex; gap:6px; align-items:center; flex-wrap:wrap; } .seg { display:inline-flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; } .seg button { border:0; background:var(--surface); padding:5px 11px; cursor:pointer; font-size:13px; }
+  .seg button.on { background:var(--accent-soft); color:var(--accent); font-weight:600; }
+  #loader { margin:12vh auto; max-width:460px; text-align:center; padding:34px 28px; background:var(--surface); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); }
+  #loader h2 { margin:14px 0 6px; font-size:20px; } #loader p { color:var(--muted); margin:6px 0; } #loader .err { color:var(--bad); }
+  .spin { width:34px; height:34px; border-radius:50%; border:4px solid var(--line); border-top-color:var(--accent); animation:spin 1s linear infinite; margin:0 auto; } @keyframes spin { to { transform:rotate(360deg); } }
+  main { flex:1; min-height:0; max-width:1500px; width:100%; margin:0 auto; padding:14px 18px 16px; display:grid; grid-template-columns:minmax(360px,440px) 1fr; gap:16px; }
+  main[hidden], #loader[hidden] { display:none; }
+  .col { min-height:0; display:flex; flex-direction:column; gap:10px; }
+  .label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+  .picker { display:grid; grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:8px; }
+  .scn { text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:7px 10px; cursor:pointer; box-shadow:var(--shadow); }
+  .scn:hover { border-color:var(--accent); } .scn.on { border-color:var(--accent); background:var(--accent-soft); } .scn b { display:block; font-size:13.5px; } .scn span { display:block; color:var(--muted); font-size:11.5px; line-height:1.3; margin-top:1px; }
+  .scn em { display:block; font-style:normal; font-size:12px; margin-top:3px; color:var(--accent); font-weight:600; }
+  .phone { flex:1; min-height:0; display:flex; flex-direction:column; background:var(--chat-bg); border:1px solid var(--line); border-radius:20px; overflow:hidden; box-shadow:var(--shadow); }
+  .phead { background:var(--wa); color:var(--wa-ink); padding:10px 14px; display:flex; align-items:center; gap:10px; flex:none; }
+  .avatar { width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.22); display:grid; place-items:center; font-weight:700; } .phead b { display:block; line-height:1.2; } .phead small { opacity:.8; }
+  .ostrip { background:color-mix(in srgb, var(--surface) 88%, var(--chat-bg)); border-bottom:1px solid var(--line); padding:6px 12px; font-size:12.5px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; flex:none; }
+  #chat { flex:1; min-height:0; overflow-y:auto; padding:12px 12px 8px; display:flex; flex-direction:column; gap:7px; }
+  .empty { margin:auto; text-align:center; color:var(--muted); max-width:260px; font-size:14px; }
+  .msg { max-width:86%; display:flex; flex-direction:column; } .msg.out { align-self:flex-start; } .msg.in { align-self:flex-end; }
+  .bubble { padding:7px 10px 5px; border-radius:10px; box-shadow:0 1px 1px rgba(0,0,0,.08); white-space:pre-wrap; word-wrap:break-word; font-size:14.5px; line-height:1.4; }
+  .out .bubble { background:var(--bot); border-top-left-radius:2px; } .in .bubble { background:var(--me); border-top-right-radius:2px; } .out.agent .bubble { opacity:.85; font-style:italic; }
+  .time { font-size:11px; color:var(--muted); text-align:right; margin-top:2px; } .msg.out .btns { display:flex; flex-direction:column; gap:3px; margin-top:3px; }
+  .wabtn { background:var(--bot); border:0; border-radius:8px; padding:8px 10px; color:var(--link); font-weight:600; cursor:pointer; text-align:center; box-shadow:0 1px 1px rgba(0,0,0,.08); } .wabtn:hover { filter:brightness(.97); }
+  .wabtn.pay { background:var(--accent); color:var(--on-accent); } .wabtn.done { background:var(--good-soft); color:var(--good); cursor:default; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; padding:6px 10px 0; flex:none; } .chips button { border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:3px 10px; font-size:12.5px; cursor:pointer; }
+  .chips button:hover { border-color:var(--accent); }
+  .composer { display:flex; gap:8px; padding:8px 10px 10px; flex:none; } .composer input { flex:1; border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:8px 14px; }
+  .composer button { border:0; background:var(--accent); color:var(--on-accent); border-radius:999px; padding:0 16px; font-weight:600; cursor:pointer; }
+  .story { background:var(--accent-soft); border-radius:12px; padding:10px 13px; font-size:13.5px; color:var(--ink); flex:none; } .story b { color:var(--accent); }
+  .shop { flex:1; min-height:0; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--surface); box-shadow:var(--shadow); }
+  .shop iframe { flex:1; border:0; width:100%; min-height:0; background:var(--bg); }
+  .tabs-mobile { display:none; }
+  dialog { border:1px solid var(--line); border-radius:16px; background:var(--surface); color:var(--ink); max-width:520px; padding:22px 24px; box-shadow:var(--shadow); } dialog::backdrop { background:rgba(10,12,20,.55); }
+  dialog h3 { margin:0 0 8px; } dialog ul { padding-left:18px; margin:8px 0; } dialog li { margin:4px 0; } .big { font-size:26px; font-weight:700; margin:6px 0 2px; } .sheet-actions { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
+  #toast { position:fixed; left:50%; top:70px; transform:translateX(-50%) translateY(-20px); background:var(--ink); color:var(--bg); padding:9px 16px; border-radius:12px; opacity:0; transition:all .25s; z-index:30; pointer-events:none; max-width:90vw; }
+  #toast.show { opacity:1; transform:translateX(-50%); }
+  @media (max-width:960px) { body { height:auto; min-height:100%; } main { display:block; padding:10px 12px 70px; } .col { margin-bottom:12px; } .phone { height:70vh; min-height:480px; flex:none; } .shop { height:78vh; flex:none; }
+    .tabs-mobile { display:flex; position:fixed; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--line); z-index:10; } .tabs-mobile button { flex:1; border:0; background:none; padding:13px; font-weight:600; color:var(--muted); }
+    .tabs-mobile button.on { color:var(--accent); box-shadow:inset 0 2px 0 var(--accent); } main[data-pane="phone"] .console-col, main[data-pane="shop"] .phone-col { display:none; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="bar">
+  <div class="brand"><div class="logo">%</div><div><h1>Smart COD Assistant</h1><p>Live demo: customer phone on the left, the shop's console on the right</p></div></div>
+  <div class="group" id="clockbox" hidden><span class="chip accent" id="clock">demo time</span><button class="btn" data-skip="1">+1h</button><button class="btn" data-skip="6">+6h</button><button class="btn" data-skip="12">+12h</button><button class="btn" data-skip="24">+1d</button></div>
+  <div class="group"><div class="seg" id="lang"><button data-lang="english" class="on">English</button><button data-lang="hinglish">Hinglish</button></div>
+    <button class="btn" id="aboutbtn">About</button><button class="btn danger" id="reset">Restart</button></div>
+</div></header>
+
+<div id="loader"><div class="spin" id="spin"></div><h2 id="ltitle">Starting the demo</h2><p id="lmsg">Loading the Python engine into your browser…</p><p class="muted" style="font-size:13px">The first visit downloads about 10 MB; after that it is cached.</p><p class="err" id="lerr"></p></div>
+
+<main id="app" hidden data-pane="phone">
+  <section class="col phone-col">
+    <div class="label">1. Place a cash-on-delivery order as…</div>
+    <div class="picker" id="picker"></div>
+    <div class="phone">
+      <div class="phead"><div class="avatar" id="av">?</div><div><b id="pname">Pick a customer above</b><small id="pnum">their conversation with the shop appears here</small></div></div>
+      <div class="ostrip" id="ostrip" hidden></div>
+      <div id="chat"><div class="empty">Choose a customer above to place their order. The shop's assistant will message them on WhatsApp.</div></div>
+      <div class="chips" id="chips"></div>
+      <form class="composer" id="composer"><input id="msg" placeholder="Type a message…" autocomplete="off"><button>Send</button></form>
+    </div>
+    <div class="story" id="story" hidden></div>
+  </section>
+  <section class="col console-col">
+    <div class="label">2. The shop's side: approvals, reasons and history</div>
+    <div class="shop"><iframe id="console" title="Shop console"></iframe></div>
+  </section>
+</main>
+<nav class="tabs-mobile" id="mtabs"><button data-pane="phone" class="on">Customer phone</button><button data-pane="shop">Shop console</button></nav>
+
+<dialog id="paydlg"><h3>Pay online (simulated UPI)</h3><div>Demo Shop</div><div class="big" id="payamt">&#8377;0</div><div class="muted" id="payorder" style="color:var(--muted);font-size:13px"></div>
+  <div class="sheet-actions"><button class="btn primary" id="payok">Pay now</button><button class="btn" id="paycancel">Cancel</button></div></dialog>
+<dialog id="aboutdlg"><h3>About this demo</h3>
+  <p>A WhatsApp assistant that confirms cash-on-delivery orders and, when it is worth it, offers a small discount to pay online. A person approves any discount that is a large share of the price.</p>
+  <ul><li><b>Real:</b> the decision engine (risk score and discount limits), the offer lifecycle, the COD confirmation conversation, the money rules, and the shop console are the same Python code as the backend, running in your browser.</li>
+  <li><b>Simulated:</b> WhatsApp, the payment provider and the passing of time (use the +1h buttons). Nothing is sent anywhere; your sandbox lives in this tab and disappears when you close it.</li>
+  <li><b>Switched off:</b> the AI model that understands free-text questions in the full system. Here, typed words are matched by rules, and anything else gets a note saying so.</li></ul>
+  <p style="color:var(--muted);font-size:13px">Tip: try each of the five customers. Only some get an offer, and the Decisions tab explains every no.</p>
+  <div class="sheet-actions"><a class="btn" id="repolink" href="#" target="_blank" rel="noopener" hidden>View the code</a><button class="btn primary" id="aboutclose">Close</button></div></dialog>
+<div id="toast"></div>
+
+<script src="engine-pyodide.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
